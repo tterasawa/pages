@@ -56,13 +56,31 @@
   border: 1px solid #ffffff80;
   font-size: 14px;
 }
+
 .cinema .playFilm {
-  background: var(--gold);
-  color: var(--ink);
+  background: linear-gradient(110deg, #ffc721, #ff8b17);
+  color: #07172f;
   left: 50%;
-  transform: translateX(-50%);
-  bottom: 9%;
+  transform: translateX(-50%) skew(-9deg);
+  bottom: max(6%, env(safe-area-inset-bottom));
   white-space: nowrap;
-  font-size: clamp(16px, 2.3vw, 23px);
-  box-shadow: 0 0 35px #ffd94c44;
+  font-size: clamp(16px, 2.2vw, 23px);
+  border: 2px solid #ffebaf;
+  box-shadow: 5px 5px #07172f;
+}
+.cinema .playFilm span {
+  margin-right: 0.65em;
+}
+.cinema .playFilm:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 5px;
+}
+.cinema .playFilm:active {
+  transform: translate(-50%, 3px) skew(-9deg);
+}
+@media (max-height: 500px) {
+  .cinema .playFilm {
+    bottom: 4%;
+    padding: 0.46em 0.92em;
+  }
 }
