@@ -1,3 +1,4 @@
+import { yuki } from './yuki-action.js'
 import { clamp, ease, glow } from './award.js'
 import { downhill } from './downhill.js'
 import { beatAt, duration } from './riff.js'
@@ -5,17 +6,7 @@ import { beatAt, duration } from './riff.js'
 const { sin, cos, PI } = Math
 const random = (i) => Math.abs(sin(i * 79.148) * 5371) % 1
 const sheets = {
-  ready: [0, 0, 0.44, 0.42],
   ramp: [1, 0, 0.49, 0.38],
-  grab: [0, 1, 0.43, 0.56],
-  land: [1, 1, 0.46, 0.34],
-  eye: [0, 0, 0.56, 0.43],
-  boot: [1, 0, 0.49, 0.56],
-  carve: [0, 1, 0.52, 0.37],
-  jump: [1, 1, 0.52, 0.37],
-  peak: [0, 0, 0.51, 0.53],
-  aerial: [1, 0, 0.46, 0.7],
-  run: [0, 1, 0.75, 0.54],
   wink: [1, 1, 0.46, 0.42],
 }
 
@@ -23,7 +14,7 @@ export async function film(canvas) {
   const c = canvas.getContext('2d', { alpha: false })
   const art = {}
   await Promise.all(
-    ['ride', 'ridge', 'rider', 'slope', 'title', 'finish', 'air'].map(async (key) => {
+    ['face', 'gear', 'coat', 'slope', 'title', 'finish', 'ridge'].map(async (key) => {
       const img = new Image()
       img.src = './op/' + key + '.webp'
       await img.decode()
@@ -45,11 +36,7 @@ export async function film(canvas) {
     }
     function shot(id, zoom = 1, pan = 0, tilt = 0, roll = 0) {
       const [i, j, x, y] = sheets[id]
-      const file = ['ready', 'ramp', 'grab', 'land'].includes(id)
-        ? art.finish
-        : ['eye', 'boot', 'carve', 'jump'].includes(id)
-          ? art.ride
-          : art.ridge
+      const file = id === 'ramp' ? art.finish : art.ridge
       const W = file.width / 2 - 6,
         H = Math.floor(file.height / 2) - 6
       const s = Math.max(w / W, h / H) * zoom * (1 + Math.abs(roll) * Math.max(w / h, h / w))
@@ -116,18 +103,6 @@ export async function film(canvas) {
         )
       }
     }
-    function panel(left, right, tilt, render) {
-      c.save()
-      c.beginPath()
-      c.moveTo(left + tilt, 0)
-      c.lineTo(right + tilt, 0)
-      c.lineTo(right - tilt, h)
-      c.lineTo(left - tilt, h)
-      c.closePath()
-      c.clip()
-      render()
-      c.restore()
-    }
     function glyph(ch, x, y, size, angle) {
       c.save()
       c.translate(x, y)
@@ -147,7 +122,7 @@ export async function film(canvas) {
       c.restore()
     }
     function title(p, poster = false) {
-      shot('wink', 1.04 + 0.08 * (1 - p), 0.016 * p, -0.023)
+      if (poster) shot('wink', 1.04 + 0.08 * (1 - p), 0.016 * p, -0.023)
       const y = vertical ? h * 0.64 : poster ? h * 0.61 : h * 0.725
       const g = c.createLinearGradient(0, h * 0.35, 0, h)
       g.addColorStop(0, '#05152c00')
@@ -168,121 +143,155 @@ export async function film(canvas) {
         c.globalAlpha = 1
       }
     }
+    function sky(q, roll = 0) {
+      const H = Math.max(h * 1.46, w * 0.53),
+        W = (H * art.slope.width) / art.slope.height
+      c.save()
+      c.translate(cx, cy)
+      c.rotate(roll)
+      c.drawImage(art.slope, -W * (0.52 + q * 0.072), -cy - H * (0.16 - 0.075 * q), W, H)
+      c.restore()
+    }
+    function actor(x, y, scale, angle, pose) {
+      c.save()
+      c.translate(x, y)
+      c.rotate(angle)
+      c.scale(scale, scale)
+      yuki(c, art, t, pose)
+      c.restore()
+    }
+    function closeup(end, p) {
+      const v = ease(p)
+      sky(v, 0.052 * sin(t * 5))
+      const lean = end
+        ? -0.18 * v + 0.036 * sin(t * 10)
+        : 0.43 - 0.57 * v + 0.55 * ease((p - 0.75) * 4)
+      const lift = ease((p - 0.09) * 3.3)
+      const size = end ? 0.001165 + 0.000162 * lift : 0.0022 - 0.00074 * v
+      const scale = size * m * (vertical ? (end ? 0.91 : 1.15) : 1)
+      const dx = end ? 0.1 * v : -0.1 + 0.15 * v
+      const X = cx + dx * m,
+        Y =
+          h * (end ? (vertical ? 0.37 : 0.346) : 0.47) + m * (end ? 0.019 : 0.045) * sin(p * PI * 2)
+      const face = end
+        ? p < 0.14
+          ? 3
+          : p < 0.2
+            ? 4
+            : p < 0.29
+              ? 5
+              : p < 0.46
+                ? 6
+                : p < 0.81
+                  ? 7
+                  : 6
+        : p < 0.22
+          ? 0
+          : p < 0.32
+            ? 1
+            : p < 0.42
+              ? 2
+              : p < 0.6
+                ? 3
+                : p < 0.675
+                  ? 4
+                  : p < 0.77
+                    ? 3
+                    : 1
+      const arms = end
+        ? [0.31 + 0.49 * lift, 0.52 + 2.51 * lift, 1.14 - 0.65 * v, 1.24 - 0.68 * v]
+        : [0.42 + 0.37 * v, 0.3 + 2.5 * sin(PI * v * 0.85), 1.4 - v, 0.62 + 0.51 * v]
+      actor(X - 408 * sin(lean) * scale, Y + (565 + 408 * cos(lean) + 122) * scale, scale, 0, {
+        face,
+        tilt: end ? -0.136 * v : 0.14 - 0.28 * v,
+        lean,
+        peace: end && p > 0.21,
+        arms,
+        speed: end ? 0.23 : 0.85,
+      })
+      wind(0.28, -0.22)
+    }
     rect(0, 0, w, h, '#07172f')
     if (t < 0) {
       title(0.96, true)
       return
     }
-    if (b < 1) {
-      shot('eye', 1.15 + 0.75 * b, 0, -0.02)
-      const gap = h * (0.09 + 0.4 * ease(b))
-      rect(0, 0, w, cy - gap, '#040d1c')
-      rect(0, cy + gap, w, cy - gap, '#040d1c')
-    } else if (b < 5) {
-      const p = (b - 1) / 4
-      shot('peak', 1.36 - 0.32 * ease(p), 0.012 * (1 - p), 0.03 * (1 - p))
-      wind(0.112, -0.21)
-      const band = cy * 0.18 * (1 - ease(p * 1.52))
-      rect(0, 0, w, band, '#071024')
-      rect(0, h - band, w, band, '#071024')
-    } else if (b < 7) {
-      const p = (b - 5) / 2
-      shot('ready', 1.39 - 0.38 * ease(p), -0.04 * p, 0, -0.024 * p)
-      glow(c, cx + 0.11 * m, cy - 0.106 * m, m * (0.13 + 0.22 * pulse), '#ffbe53be')
-      wind(0.39, -0.48)
-    } else if (b < 8) {
-      const p = b - 7
-      shot('boot', 1.02 + 0.24 * p + 0.045 * pulse, 0.05 - 0.1 * p, 0.045 * sin(p * 6), -0.052 * p)
-      spray(1.4)
-    } else if (b < 16) {
-      downhill(c, art, (b - 8) / 8, 2.6, false, pulse)
-      if (b < 10)
-        glyph('走', m * 0.205, h * 0.29, m * (0.29 + 0.35 * (1 - ease((b - 8) * 2))), -0.17)
-      spray(0.48)
-    } else if (b < 20) {
-      const p = (b - 16) / 4
-      shot('aerial', 1 + 0.73 * p * p, -0.04 * p, 0.05 * p, (0.5 - p) * 0.24)
-      wind(0.55, -0.6)
-    } else if (b < 23) {
-      shot('run', 1.33 - 0.32 * ease((b - 20) / 3), 0.04 * sin(b * 2), 0, 0)
-      wind(2.21, 0.18)
-    } else if (b < 27) {
-      shot('carve', 1.01 + 0.29 * ((b - 23) / 4) ** 2, 0, -0.018, -0.045)
-      spray(1.8)
-    } else if (b < 31) {
-      downhill(c, art, (b - 27) / 4, 1.5, false, pulse)
-      spray(0.84)
-      if (b > 28) {
-        const x = clamp((b - 28) * 1.6) * 0.39 * w
-        panel(-w, x, 0.09 * m, () => {
-          c.translate(-w * (vertical ? 0.32 : 0.475), 0)
-          shot('run', 1.19, 0, 0)
-        })
-        stroke(x + 0.09 * m, 0, x - 0.09 * m, h, 0.011 * m, '#fff')
-      }
-      if (b > 29) {
-        const x = w - clamp((b - 29) * 1.6) * 0.37 * w
-        panel(x, w * 2, 0.09 * m, () => {
-          c.translate(w * 0.33, 0)
-          shot('boot', 1.32, 0, 0)
-        })
-        stroke(x + 0.09 * m, 0, x - 0.09 * m, h, 0.011 * m, '#fff')
-      }
-    } else if (b < 32) {
-      shot('eye', 1.06 + 0.9 * (b - 31))
-      spray(2.1)
-    } else if (b < 38) {
-      downhill(c, art, (b - 32) / 6, 2.82, true, pulse)
+    if (b < 4) {
+      closeup(false, b / 4)
+    } else if (b < 11) {
+      downhill(c, art, (b - 4) / 7, 2.5, true, pulse)
+      spray(0.32 + 0.44 * pulse)
+    } else if (b < 12) {
+      shot('ramp', 1.51 - 0.5 * ease(b - 11), 0, 0.28 * (1 - ease((b - 11) * 1.7)))
       spray(1.38)
-    } else if (b < 40) {
-      const p = (b - 38) / 2
-      shot('ramp', 1.54 - 0.51 * ease(p), 0, 0.36 * (1 - ease(p * 1.5)))
-      wind(0.44, -1.46)
-    } else if (b < 41) {
-      shot('grab', 1.16 + 0.32 * (b - 40))
-      spray(1.7)
-    } else if (b < 46) {
-      const p = (b - 41) / 5
+    } else if (b < 20) {
+      const p = (b - 12) / 8
+      const tuck = ease(p * 3.2) * (1 - ease((p - 0.65) * 3.2))
       const arc = 4 * p * (1 - p)
-      const sh = Math.max(h * 1.55, w * 0.53),
-        sw = sh * 2.5
-      c.drawImage(art.slope, cx - sw * (0.43 + 0.14 * p), -0.31 * h + 0.306 * arc * h, sw, sh)
-      const r = m * (0.41 + 0.55 * p + 0.23 * arc) * (vertical ? 1.16 : 1)
-      c.save()
-      c.translate(cx + (p - 0.5) * m * (vertical ? 0.26 : 0.89), h * (0.86 - 0.41 * arc))
-      c.rotate(-0.62 + p * 0.97)
-      c.drawImage(art.air, -r * 0.5, -r * 0.4, r, r * 0.8)
-      c.restore()
-      spray(0.49)
-      if (p < 0.77)
+      sky(0.78 * arc + 0.12 * sin(p * PI), 0.129 * cos(p * PI))
+      const scale = m * (0.00041 + 0.000235 * ease(p * 1.56) - 0.000053 * p) * (vertical ? 0.91 : 1)
+      const boardY = h * (vertical ? 0.915 - 0.265 * arc : 0.92 - 0.159 * arc)
+      const spin = -0.41 * cos(p * PI) + 0.14 * sin(2 * PI * p)
+      const pose = {
+        lean: -0.12 + 0.48 * tuck,
+        turn: -0.49 * tuck,
+        squat: 0.02 + 0.92 * tuck,
+        air: arc,
+        tilt: 0.12 * sin(p * PI * 2) - spin * 0.53,
+        face: p < 0.13 ? 1 : p < 0.29 ? 2 : p < 0.39 ? 5 : p < 0.73 ? 6 : p < 0.865 ? 3 : 2,
+        arms: [2.26 - 2.12 * tuck, 1.96 - 2.22 * tuck, 1.41 + 1.19 * tuck, 1.09 + 1.68 * tuck],
+      }
+      actor(cx + m * (p - 0.5) * (vertical ? 0.08 : 0.48), boardY, scale, spin, pose)
+      spray(0.19 + 0.7 * (1 - arc))
+      if (p > 0.36 && p < 0.64)
         glyph(
           '飛',
-          w - 0.18 * m,
-          vertical ? h * 0.185 : h * 0.27,
-          m * (0.29 + 0.34 * (1 - ease(p * 6))),
+          w - 0.22 * m,
+          vertical ? h * 0.21 : h * 0.32,
+          m * (0.295 + 0.34 * (1 - ease((p - 0.36) * 11))),
           0.09,
         )
-    } else if (b < 48) {
-      const p = (b - 46) / 2
-      shot('jump', 1 + 0.36 * p * p, 0, -0.22 * p, -0.035 * p)
-      spray(1.23)
-    } else if (b < 52) {
-      const p = (b - 48) / 4
-      shot(
-        'land',
-        1.03 + 0.19 * ease(p * 2.2),
-        0.036 * cos(p * 4),
-        0.017 * sin(p * 43) * (1 - p),
-        0.017 * cos(t * 33),
-      )
-      spray(2.25 - p)
-    } else if (b < 56) {
-      const p = (b - 52) / 4
-      shot('wink', 1.41 - 0.37 * ease(p), 0.06 * (1 - p))
-      wind(0.44, -0.3)
-    } else title(clamp((b - 56) / 8))
+    } else if (b < 22) {
+      const p = (b - 20) / 2,
+        impact = sin(PI * clamp(p * 1.18))
+      sky(0.04, -0.033)
+      const scale = m * (0.00062 + 0.000105 * impact)
+      const X = cx + m * (p - 0.5) * 0.36,
+        Y = h * (0.86 + 0.05 * ease(p * 6))
+      c.fillStyle = '#334e8c65'
+      c.beginPath()
+      c.ellipse(X - 0.083 * m, Y + 0.02 * m, m * 0.51, m * 0.04, -0.1, 0, 2 * PI)
+      c.fill()
+      actor(X, Y, scale, -0.11, {
+        squat: 0.25 + 0.73 * impact,
+        lean: 0.06 + 0.71 * impact,
+        turn: -0.7,
+        tilt: -0.1,
+        face: p < 0.54 ? 1 : 2,
+        arms: [
+          1.85 - 0.56 * impact,
+          1.9 - 0.68 * impact,
+          1.52 - 1.04 * impact,
+          1.72 - 1.25 * impact,
+        ],
+      })
+      spray(2.26 * impact)
+      // Powder thrown up in two fans from the landing edge.
+      for (let i = 1; i < 350; i++) {
+        const age = clamp(p * 1.43 - random(i) * 0.46),
+          side = i % 2 ? 1 : -1
+        if (!age || age === 1) continue
+        const x = X + side * m * (0.11 + age * (0.25 + random(i + 234) * 0.67))
+        const y = Y + m * (1.06 * age * age - age * (0.4 + random(i + 471) * 1.19))
+        const r = m * random(i + 19) * 0.038 * (1 - age)
+        stroke(x, y, x + side * r * 1.6, y - r, r, i % 5 ? '#fffffff0' : '#abd8f5cc')
+      }
+    } else {
+      closeup(true, (b - 22) / 6)
+      if (b >= 24) title(clamp((b - 24) / 4))
+    }
     // Snow from the edge of the board crosses the lens on the pickup beats.
-    for (const cut of [8, 16, 32, 48, 56]) {
+    for (const cut of [4, 12, 22]) {
       const q = (b - cut + 0.23) * 3.2
       if (Math.abs(q) > 1) continue
       c.save()

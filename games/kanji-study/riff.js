@@ -1,6 +1,6 @@
 // ACE take 928174. Downbeats measured on the rendered audio, in seconds.
-const cues = [0, 2.86, 5.73, 8.575, 11.43, 14.285, 17.14, 20.015, 22.87]
-export const duration = 22.7
+const cues = [0, 2.86, 5.73, 8.605, 11.46]
+export const duration = 10
 export function beatAt(t) {
   const bar = Math.min(
     cues.length - 2,

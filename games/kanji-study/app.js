@@ -638,7 +638,7 @@ function showFilm(auto) {
   silence()
   music(false)
   opening(state, auto, () => {
-    state.introSeen = 'downhill'
+    state.introSeen = 'airtime'
     save()
     if (bgStarted) music(!state.muted && state.bgm)
   })
@@ -769,7 +769,7 @@ async function boot() {
       's"></i>',
   ).join('')
   home()
-  if (state.introSeen !== 'downhill' && !matchMedia('(prefers-reduced-motion: reduce)').matches) showFilm(true)
+  if (state.introSeen !== 'airtime' && !matchMedia('(prefers-reduced-motion: reduce)').matches) showFilm(true)
   if ('serviceWorker' in navigator)
     navigator.serviceWorker.register('./sw.js').catch(() => toast('オフライン用の保存に失敗しました'))
 }

@@ -1,3 +1,4 @@
+import { carve } from './yuki-action.js'
 import { clamp, ease, glow } from './award.js'
 
 const { sin, cos, PI } = Math
@@ -12,7 +13,8 @@ function shape(c, color, ...points) {
 }
 
 // Perspective camera following the board. Longitudinal distances are in metres.
-export function downhill(c, { slope, rider }, t, turn, launch, punch) {
+export function downhill(c, art, t, turn, launch, punch) {
+  const { slope } = art
   const { width: w, height: h } = c.canvas,
     m = Math.min(w, h)
   const seconds = t * turn,
@@ -112,7 +114,8 @@ export function downhill(c, { slope, rider }, t, turn, launch, punch) {
     }
   }
   const [x, y] = ground(distance, path(dist))
-  const r = m * (0.43 + 0.07 * sin(t * PI) + 0.05 * cos(seconds * 4) + 0.14 * rise + 0.032 * punch)
+  const r =
+    m * (0.43 + 0.07 * sin(t * PI) + 0.05 * cos(seconds * 4) + -0.074 * rise + 0.032 * punch)
   // A pair of grooves remains on the path actually taken.
   for (let j = 0; j < 31; j++) {
     const z = distance * (1 - j * 0.029)
@@ -127,28 +130,11 @@ export function downhill(c, { slope, rider }, t, turn, launch, punch) {
   c.ellipse(x - r * 0.28, y, r * 0.66, r * 0.067, -0.12, 0, 2 * PI)
   c.fill()
   c.save()
-  c.translate(x, y - h * 0.53 * rise)
-  c.rotate(0.168 - 0.2 * bank - 0.51 * rise)
-  c.drawImage(rider, -0.46 * r, -0.88 * r, r, r)
-  // Two strips of scarf. Phase delay along their length keeps the ends trailing behind.
-  for (let layer = 0; layer < 2; layer++) {
-    const point = (q) => [
-      r * (0.023 - q * (0.79 + 0.33 * bank + 0.2 * layer)),
-      r *
-        (-0.693 -
-          q * 0.15 +
-          0.138 * q * sin(7 * q - seconds * 12 + layer) +
-          q * q * 0.16 * sin(3 * seconds)),
-    ]
-    for (let i = 24; i > 0; i--) {
-      const q = i / 24,
-        [a, b] = point(q),
-        [u, v] = point(q - 0.045)
-      const width = r * ((0.079 + 0.022 * cos(q * 8 - seconds * 11 + layer)) * (1 - 0.8 * q ** 6))
-      shape(c, layer ? '#ff7515' : '#ad290c', a, b, u, v, u, v + width, a, b + width)
-      shape(c, layer ? '#ffc03c' : '#ff8d0d', a, b, u, v, u, v + 0.14 * width, a, b + 0.14 * width)
-    }
-  }
+  c.translate(x, y - h * 0.421 * rise)
+  c.rotate(0.165 * bank - 0.32 * rise)
+  const size = r * 0.00103
+  c.scale(size, size)
+  carve(c, art, seconds, bank, rise)
   c.restore()
   // Short ballistic powder plumes at the tail, with the closest clumps crossing the lens.
   for (let i = 0; i < 340; i++) {
