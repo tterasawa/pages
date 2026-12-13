@@ -1,0 +1,68 @@
+.feedback.good {
+  border: 2px solid var(--gold);
+  box-shadow: 0 4px 14px #101c3055;
+}
+.feedback.good::before {
+  content: '';
+  display: inline-block;
+  width: 0.85em;
+  height: 0.45em;
+  border: solid var(--gold);
+  border-width: 0 0 0.2em 0.2em;
+  transform: translateY(-0.18em) rotate(-45deg);
+  margin-right: 0.65em;
+}
+.salute {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 4;
+  pointer-events: none;
+}
+.victory .medal {
+  filter: none;
+}
+.feedback.good {
+  background: linear-gradient(110deg, #12253f, #075170);
+  color: #fff;
+}
+.cinema[open] {
+  border: 0;
+  margin: 0;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  background: #050e1c;
+}
+.cinema canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cinema button {
+  position: absolute;
+  color: white;
+  padding: 0.7em 1.15em;
+  background: #08172ccd;
+}
+.cinema .exitFilm {
+  right: max(12px, env(safe-area-inset-right));
+  top: max(8px, env(safe-area-inset-top));
+  border: 1px solid #ffffff80;
+  font-size: 14px;
+}
+.cinema .playFilm {
+  background: var(--gold);
+  color: var(--ink);
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 9%;
+  white-space: nowrap;
+  font-size: clamp(16px, 2.3vw, 23px);
+  box-shadow: 0 0 35px #ffd94c44;
+}
