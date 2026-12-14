@@ -40,3 +40,30 @@ body:is([data-view='home'], [data-view='victory']) #snow i {
     background: linear-gradient(transparent 36%, #15283c 65%);
   }
 }
+
+.rig .wind {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.rig {
+  transform-origin: 50% 92%;
+  animation: breathe 4.8s ease-in-out infinite paused;
+}
+.rig.breathing {
+  animation-play-state: running;
+}
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  42% {
+    transform: scaleY(1.006);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rig {
+    animation: none;
+  }
+}

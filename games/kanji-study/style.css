@@ -229,7 +229,7 @@ h2,
   padding: 1.48em 1.55em 1.55em;
   background:
     linear-gradient(120deg, #112034f7, #101b2bea),
-    repeating-linear-gradient(130deg, white 0 1px, transparent 1px 6px);
+    repeating-linear-gradient(130deg, white 0 1px, transparent 1px 6px), #243951;
   border: 1px solid #e9f8ff8a;
   clip-path: polygon(0 0, calc(100% - 1.2em) 0, 100% 1.2em, 100% 100%, 0 100%);
 }
@@ -385,7 +385,7 @@ nav {
 .tile {
   position: relative;
   color: #142235;
-  background: linear-gradient(120deg, #fff, #e8f0f7f5);
+  background: linear-gradient(120deg, #fff, #e8f0f7);
   border: 1px solid white;
   flex-direction: column;
   height: 6.55em;
@@ -434,7 +434,7 @@ nav {
   align-items: stretch;
   gap: 0.3em;
   min-width: 21em;
-  background: linear-gradient(95deg, #101b2bf5, #101b2bda 87%, #101b2b93);
+  background: linear-gradient(95deg, #101b2b, #1b2b40 87%, #263853);
   padding: 0.8em 1.45em 1em 1.15em;
   border-left: 4px solid var(--gold);
   clip-path: polygon(0 0, 100% 0, 100% 80%, 96% 100%, 0 100%);

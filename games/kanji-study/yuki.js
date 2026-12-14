@@ -1,38 +1,28 @@
 import { isSpeaking, voiceLevel } from './audio.js'
 
-// Keep the full-size artwork stationary. Only repaint the mouth during dialogue.
-async function mount() {
-  const rig = document.querySelector('#scenery .rig')
-  const actor = rig.querySelector('img')
-  await actor.decode()
+import { wind } from './wind.js'
+// Trace each feature in local coordinates, then sample only this small crop.
+function feature(rig, actor, box, points, ink) {
+  const [left, y, width, height] = box
   const source = document.createElement('canvas')
-  source.width = 100
-  source.height = 80
+  source.width = width
+  source.height = height
   const src = source.getContext('2d')
-  src.drawImage(actor, 630, 380, 100, 80, 0, 0, 100, 80)
-  const pixels = src.getImageData(0, 0, 100, 80).data
-  // Mouth contour in the crop: x, upper edge, lower edge, closed lip.
-  const points = [
-    [2, 28, 45, 37],
-    [14, 20, 60, 43],
-    [28, 15, 70, 46],
-    [48, 9, 73, 45],
-    [64, 8, 68, 39],
-    [82, 6, 56, 28],
-    [92, 7, 28, 20],
-  ]
+  src.drawImage(actor, left, y, width, height, 0, 0, width, height)
+  const pixels = src.getImageData(0, 0, width, height).data
   const start = points[0][0],
     w = points.at(-1)[0] - start
   const top = Math.min(...points.map((p) => p[1])) - 4
   const h = Math.max(...points.map((p) => p[2])) + 4 - top
   const c = document.createElement('canvas')
+  c.className = ink ? 'eye' : 'mouth'
   c.width = w
   c.height = h
   c.style.cssText =
     'left:' +
-    (630 + start) / 12.54 +
+    (left + start) / 12.54 +
     '%;top:' +
-    (380 + top) / 12.54 +
+    (y + top) / 12.54 +
     '%;width:' +
     w / 12.54 +
     '%;height:' +
@@ -55,7 +45,7 @@ async function mount() {
   guides.forEach(([x, a, b], i) => {
     for (let j = 0; j < h; j++) {
       const k = 3 * (w * j + i)
-      for (let ch = 0; ch < 3; ch++) clean[k + ch] = pixels[4 * ((top + j) * 100 + x) + ch]
+      for (let ch = 0; ch < 3; ch++) clean[k + ch] = pixels[4 * ((top + j) * width + x) + ch]
       if (i && i < w - 1 && top + j > a && top + j < b) {
         inside.push(k)
         for (let ch = 0; ch < 3; ch++) clean[k + ch] = (sample(x, a, ch) + sample(x, b, ch)) * 0.5
@@ -73,11 +63,11 @@ async function mount() {
   }
   function sample(x, y, ch) {
     const r = Math.floor(y),
-      k = 4 * (100 * r + x) + ch
-    return pixels[k] + (pixels[k + 100 * 4] - pixels[k]) * (y - r)
+      k = 4 * (width * r + x) + ch
+    return pixels[k] + (pixels[k + width * 4] - pixels[k]) * (y - r)
   }
   let last
-  const smile = (openness) => {
+  return (openness) => {
     const t = Math.round(openness * 32) / 32
     if (t === last) return
     last = t
@@ -96,7 +86,10 @@ async function mount() {
         for (let ch = 0; ch < 3; ch++) {
           const skin = clean[(k / 4) * 3 + ch]
           if (j >= lo && j <= hi && t > 0) {
-            const sy = a + (j - lo) / t
+            // Let the upper lid descend over the iris without flattening its highlights.
+            const compressed = a + (j - lo) / t
+            const lid = ink ? Math.min(1, (j - lo) / Math.max(1, 15 * t)) : 0
+            const sy = compressed + (j - compressed) * lid
             const blend = Math.min(1, (sy - a) / 5, (b - sy) / 5, t / 0.28)
             frame.data[k + ch] = skin * (1 - blend) + blend * sample(x, sy, ch)
           } else {
@@ -111,24 +104,113 @@ async function mount() {
       ctx.save()
       ctx.translate(-start, -top)
       ctx.globalAlpha = 1 - t / 0.34
-      ctx.fillStyle = '#873f46'
-      ctx.fill(new Path2D('M4 35 Q40 60 88 19 Q41 55 4 35'))
+      ctx.fillStyle = ink ? '#371f2a' : '#873f46'
+      ctx.fill(new Path2D(ink || 'M4 35 Q40 60 88 19 Q41 55 4 35'))
       ctx.restore()
     }
   }
+}
+async function mount() {
+  const rig = document.querySelector('.rig')
+  const actor = rig.querySelector('img')
+  await actor.decode()
+  // Mouth contour in the crop: x, upper edge, lower edge, closed lip.
+  const lips = [
+    [2, 28, 45, 37],
+    [14, 20, 60, 43],
+    [28, 15, 70, 46],
+    [48, 9, 73, 45],
+    [64, 8, 68, 39],
+    [82, 6, 56, 28],
+    [92, 7, 28, 20],
+  ]
+
+  const smile = feature(rig, actor, [630, 380, 100, 80], lips)
+  const eyes = [480, 245, 340, 145]
+  const left = feature(
+    rig,
+    actor,
+    eyes,
+    [
+      [24, 101, 111, 106],
+      [41, 94, 117, 110],
+      [50, 78, 121, 113],
+      [62, 69, 126, 115],
+      [85, 64, 127, 115],
+      [106, 65, 116, 109],
+      [126, 74, 110, 101],
+      [141, 90, 100, 95],
+    ],
+    'M29 105 Q73 126 135 94 Q76 135 29 105 M40 109 L32 112 53 114 M54 115 L48 119 66 117',
+  )
+  const right = feature(
+    rig,
+    actor,
+    eyes,
+    [
+      [204, 70, 82, 76],
+      [216, 52, 86, 78],
+      [230, 39, 88, 79],
+      [247, 29, 87, 78],
+      [270, 30, 85, 72],
+      [288, 38, 75, 62],
+      [300, 45, 60, 53],
+      [312, 43, 51, 48],
+    ],
+    'M208 75 Q254 85 308 47 Q262 93 208 75 M282 64 L296 64 277 69 M269 71 L281 72 264 75',
+  )
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  let timer
-  function animate() {
-    if (!isSpeaking() || document.hidden || reduced.matches || !rig.offsetWidth) {
+  const dialog = document.querySelector('dialog')
+  let draw,
+    initialized = false,
+    request,
+    prev,
+    clock = 0,
+    blink = 1.6
+  function frame(now) {
+    request = requestAnimationFrame(frame)
+    const dt = Math.min(0.08, (now - prev) / 1000)
+    if (dt < 0.032) return
+    prev = now
+    clock += dt
+    draw?.(clock)
+    const t = clock - blink
+    if (t >= 0) {
+      const openness = t < 0.095 ? 1 - t / 0.095 : Math.min(1, Math.max(0, (t - 0.124) / 0.15))
+      left(openness)
+      right(openness)
+      if (openness === 1) blink = clock + 2.6 + Math.random() * 3.3
+    }
+    smile(isSpeaking() ? Math.min(1, voiceLevel() * 1.7) : 1)
+  }
+  function sync() {
+    cancelAnimationFrame(request)
+    const active =
+      !reduced.matches && !document.hidden && !dialog.open && document.body.dataset.view === 'home'
+    rig.classList.toggle('breathing', active)
+    if (!active) {
+      left(1)
+      right(1)
       smile(1)
+      if (reduced.matches) draw?.(0)
       return
     }
-    smile(Math.min(1, voiceLevel() * 1.7))
-    timer = setTimeout(animate, 42)
+    if (!initialized) {
+      initialized = true
+      try {
+        draw = wind(rig, actor)
+      } catch {
+        /* Keep the still portrait on devices without WebGL. */
+      }
+    }
+    prev = performance.now()
+    request = requestAnimationFrame(frame)
   }
-  document.addEventListener('yuki-voice', () => {
-    clearTimeout(timer)
-    animate()
-  })
+  const observer = new MutationObserver(sync)
+  observer.observe(document.body, { attributes: true, attributeFilter: ['data-view'] })
+  observer.observe(dialog, { attributes: true, attributeFilter: ['open'] })
+  document.addEventListener('visibilitychange', sync)
+  reduced.addEventListener('change', sync)
+  sync()
 }
-mount().catch(() => {}) // The base image also works without canvas.
+mount().catch(() => {}) // Static portrait if canvas is unavailable.

@@ -167,7 +167,6 @@ export async function speak(text, onError, guide) {
     speechStart = ctx.currentTime
     source.start(speechStart)
     speaker = source
-    document.dispatchEvent(new Event('yuki-voice'))
     duck(true)
     return
   } catch {
