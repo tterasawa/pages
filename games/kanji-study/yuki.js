@@ -161,41 +161,55 @@ async function mount() {
   )
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const dialog = document.querySelector('dialog')
+
   let draw,
     initialized = false,
     request,
-    prev,
-    clock = 0,
-    blink = 1.6
-  function frame(now) {
-    request = requestAnimationFrame(frame)
-    const dt = Math.min(0.08, (now - prev) / 1000)
-    if (dt < 0.032) return
-    prev = now
-    clock += dt
-    draw?.(clock)
-    const t = clock - blink
-    if (t >= 0) {
-      const openness = t < 0.095 ? 1 - t / 0.095 : Math.min(1, Math.max(0, (t - 0.124) / 0.15))
-      left(openness)
-      right(openness)
-      if (openness === 1) blink = clock + 2.6 + Math.random() * 3.3
+    timer,
+    active,
+    light
+  let blinkAt,
+    prev = 0,
+    windTime = 0
+  function schedule() {
+    cancelAnimationFrame(request)
+    clearTimeout(timer)
+    if (!active) return
+    // In light mode, sleep between blinks unless a speech clip is playing.
+    const delay = blinkAt - performance.now()
+    if (light && !isSpeaking() && delay > 0) {
+      timer = setTimeout(schedule, delay)
+    } else {
+      request = requestAnimationFrame(frame)
     }
-    smile(isSpeaking() ? Math.min(1, voiceLevel() * 1.7) : 1)
+  }
+  function frame(now) {
+    if (now - prev >= 32) {
+      if (!light && draw) {
+        windTime += Math.min(80, now - prev) / 1000
+        draw(windTime)
+      }
+      prev = now
+      const t = now - blinkAt
+      if (t >= 0) {
+        const openness = t < 95 ? 1 - t / 95 : Math.min(1, Math.max(0, (t - 124) / 150))
+        left(openness)
+        right(openness)
+        if (openness === 1) blinkAt = now + 2600 + Math.random() * 3300
+      }
+      smile(isSpeaking() ? Math.min(1, voiceLevel() * 1.7) : 1)
+    }
+    schedule()
   }
   function sync() {
-    cancelAnimationFrame(request)
-    const active =
+    active =
       !reduced.matches && !document.hidden && !dialog.open && document.body.dataset.view === 'home'
-    rig.classList.toggle('breathing', active)
-    if (!active) {
-      left(1)
-      right(1)
-      smile(1)
-      if (reduced.matches) draw?.(0)
-      return
-    }
-    if (!initialized) {
+    light = document.body.hasAttribute('data-light-home')
+    rig.classList.toggle('breathing', active && !light)
+    left(1)
+    right(1)
+    smile(1)
+    if (active && !light && !initialized) {
       initialized = true
       try {
         draw = wind(rig, actor)
@@ -204,10 +218,15 @@ async function mount() {
       }
     }
     prev = performance.now()
-    request = requestAnimationFrame(frame)
+    blinkAt = prev + 1600
+    schedule()
   }
+  document.addEventListener('yuki-voice', schedule)
   const observer = new MutationObserver(sync)
-  observer.observe(document.body, { attributes: true, attributeFilter: ['data-view'] })
+  observer.observe(document.body, {
+    attributes: true,
+    attributeFilter: ['data-view', 'data-light-home'],
+  })
   observer.observe(dialog, { attributes: true, attributeFilter: ['open'] })
   document.addEventListener('visibilitychange', sync)
   reduced.addEventListener('change', sync)

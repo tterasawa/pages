@@ -48,10 +48,15 @@ body:is([data-view='home'], [data-view='victory']) #snow i {
 }
 .rig {
   transform-origin: 50% 92%;
-  animation: breathe 4.8s ease-in-out infinite paused;
 }
 .rig.breathing {
-  animation-play-state: running;
+  animation: breathe 4.8s ease-in-out infinite;
+}
+[data-light-home] .wind {
+  display: none;
+}
+[data-light-home] .rig img {
+  visibility: visible !important;
 }
 @keyframes breathe {
   0%,

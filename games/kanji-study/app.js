@@ -42,6 +42,14 @@ try {
 } catch {
   toast('記録を読みこめませんでした')
 }
+// Android tablets can advertise Linux when requesting the desktop site.
+const defaultLightHome =
+  matchMedia('(display-mode: standalone)').matches &&
+  (/Android/i.test(navigator.userAgent) || (/Linux/.test(navigator.platform) && navigator.maxTouchPoints > 0))
+function applyHomeMode() {
+  document.body.toggleAttribute('data-light-home', state.lightHome ?? defaultLightHome)
+}
+applyHomeMode()
 function save() {
   try {
     localStorage.setItem(KEY, JSON.stringify(state))
@@ -308,12 +316,15 @@ function settings() {
       ['bgm', 'BGM'],
       ['coach', 'ユキの応援ボイス'],
       ['voice', '問題を読み上げる'],
+      ['lightHome', 'ホームの軽量表示'],
     ]
-      .map(([a, t]) =>
-        button(a, t + '<b>' + (state[a] ? 'ON' : 'OFF') + '</b>', 'setting ' + (state[a] ? 'on' : '')),
-      )
+      .map(([a, t]) => {
+        const on = a === 'lightHome' ? (state.lightHome ?? defaultLightHome) : state[a]
+        return button(a, t + '<b>' + (on ? 'ON' : 'OFF') + '</b>', 'setting ' + (on ? 'on' : ''))
+      })
       .join('') +
       `
+ <p>軽量表示では、ユキのまばたきと口の動きだけを残します。画面がちらつくときはオンにしてね。</p>
  <p>ユキの声と問題の読み上げには、Irodori-TTS v5で作成した音声を使います。再生できないときは端末の音声に切り替わります。</p>
  <h3>アプリを追加するには</h3>
  <p>Safariの共有メニュー、またはChromeのメニューから「ホーム画面に追加」を選んでね。記録はこの端末のブラウザに保存されます。</p>
@@ -659,6 +670,12 @@ document.addEventListener('click', (e) => {
     return settings()
   }
   if (a === 'close') return modal.close()
+  if (a === 'lightHome') {
+    state.lightHome = !(state.lightHome ?? defaultLightHome)
+    applyHomeMode()
+    save()
+    return settings()
+  }
   if (['sound', 'bgm', 'voice', 'coach'].includes(a)) {
     state[a] = !state[a]
     if (state[a]) state.muted = false

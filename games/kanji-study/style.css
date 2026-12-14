@@ -26,6 +26,24 @@ body {
   user-select: none;
   overscroll-behavior: none;
 }
+/* Only the home screen owns the viewport. Sheets and dialogs scroll independently. */
+html:has(> body[data-view='home']),
+body[data-view='home'] {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body[data-view='home'] #screen {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: clip;
+}
+body[data-view='home'] .base {
+  min-height: 0;
+}
 button {
   font: inherit;
   color: inherit;
@@ -210,7 +228,7 @@ h2,
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  padding: 3.5vh 5.5vw;
+  padding: 3.5vh 5.5vw max(3.5vh, env(safe-area-inset-bottom));
   position: relative;
 }
 .console {
@@ -1143,7 +1161,6 @@ mark {
     justify-content: flex-end;
     padding: 0 5vw max(3dvh, env(safe-area-inset-bottom));
     gap: 1.6vh;
-    min-height: calc(100dvh - var(--head) - env(safe-area-inset-top));
   }
   .console {
     width: 100%;
@@ -1195,7 +1212,6 @@ mark {
     order: -1;
     font-size: min(2.4vw, 2.1vh);
     align-self: flex-start;
-    margin-top: 32dvh;
   }
   .tile {
     height: 5.35em;
@@ -1276,7 +1292,6 @@ mark {
   }
   .talk {
     font-size: min(3.4vw, 1.72dvh);
-    margin-top: 23dvh;
     padding: 0.55em 0.98em 0.75em;
     gap: 0.12em;
   }
