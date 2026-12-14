@@ -8,7 +8,8 @@
     <link rel="manifest" href="app.webmanifest" />
     <link rel="icon" href="icon192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
-    <link rel="preload" href="yuki-still.webp" as="image" />
+    <link rel="preload" href="peaks-hd.webp" as="image" />
+    <link rel="preload" href="yuki-hd.webp" as="image" />
     <link rel="stylesheet" href="font.css" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="success.css" />
@@ -16,8 +17,10 @@
     <link rel="stylesheet" href="yuki.css" />
     <script type="module" src="yuki.js"></script>
   </head>
-  <body>
-    <div id="scenery" aria-hidden="true"></div>
+  <body data-view="home">
+    <div id="scenery" aria-hidden="true">
+      <div class="rig"><img src="yuki-hd.webp" width="1254" height="1254" alt="" /></div>
+    </div>
     <div id="snow"></div>
     <div id="screen"><div class="loading">KANJI OPS　/　読みこみ中…</div></div>
     <dialog></dialog>

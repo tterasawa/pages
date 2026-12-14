@@ -216,8 +216,7 @@ h2,
 .console {
   width: min(41vw, 62vh, 650px);
   font-size: min(1.48vw, 2.24vh, 23.5px);
-  filter: drop-shadow(0 10px 19px #0a1b354a);
-  animation: enter 0.4s ease-out;
+  box-shadow: 0 10px 19px #0a1b354a;
 }
 @keyframes enter {
   from {
@@ -231,7 +230,6 @@ h2,
   background:
     linear-gradient(120deg, #112034f7, #101b2bea),
     repeating-linear-gradient(130deg, white 0 1px, transparent 1px 6px);
-  backdrop-filter: blur(15px);
   border: 1px solid #e9f8ff8a;
   clip-path: polygon(0 0, calc(100% - 1.2em) 0, 100% 1.2em, 100% 100%, 0 100%);
 }
@@ -377,26 +375,6 @@ h1 em {
   position: absolute;
   right: 0.8em;
   opacity: 0.65;
-}
-.launch:after {
-  content: '';
-  position: absolute;
-  width: 2em;
-  height: 100%;
-  left: -3em;
-  background: #fff5;
-  transform: skew(-25deg);
-  animation: shine 6s ease-in-out infinite;
-}
-@keyframes shine {
-  0%,
-  76% {
-    left: -3em;
-  }
-  96%,
-  100% {
-    left: 115%;
-  }
 }
 nav {
   display: grid;
@@ -1471,12 +1449,8 @@ mark {
 }
 @media (prefers-reduced-motion: reduce) {
   #snow i,
-  .burst,
-  .launch:after {
+  .burst {
     display: none;
-  }
-  .console {
-    animation: none;
   }
   button {
     transition: none;

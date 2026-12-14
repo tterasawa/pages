@@ -109,6 +109,10 @@ let speaker,
   turn = 0
 const banks = new Map()
 
+export function isSpeaking() {
+  return !!speaker
+}
+
 // Sample just the current voice clip. The music and UI effects never move Yuki's mouth.
 export function voiceLevel() {
   if (!speaker || ctx.state !== 'running') return 0
@@ -163,6 +167,7 @@ export async function speak(text, onError, guide) {
     speechStart = ctx.currentTime
     source.start(speechStart)
     speaker = source
+    document.dispatchEvent(new Event('yuki-voice'))
     duck(true)
     return
   } catch {

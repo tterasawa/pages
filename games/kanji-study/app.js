@@ -1,5 +1,4 @@
 import { award } from './award.js'
-import { opening } from './opening.js'
 import { icon as I } from './icons.js'
 import { judge } from './judge.js'
 import { fx, speak, music, silence } from './audio.js'
@@ -109,7 +108,9 @@ const meter = (n) =>
   '<div class="meter">' +
   Array.from({ length: 20 }, (_, i) => '<i class="' + (i < n ? 'lit' : '') + '"></i>').join('') +
   '</div>'
+let shownDate
 function home() {
+  shownDate = date()
   const d = today(),
     done = d.best === 20
   const message = done
@@ -313,7 +314,6 @@ function settings() {
       )
       .join('') +
       `
- ${button('opening', 'オープニングをみる' + I('play'), 'setting')}
  <p>ユキの声と問題の読み上げには、Irodori-TTS v5で作成した音声を使います。再生できないときは端末の音声に切り替わります。</p>
  <h3>アプリを追加するには</h3>
  <p>Safariの共有メニュー、またはChromeのメニューから「ホーム画面に追加」を選んでね。記録はこの端末のブラウザに保存されます。</p>
@@ -634,21 +634,11 @@ function victory() {
 function celebrate() {
   award($(result.clear ? '.victory .medal' : '.paper'), mode === 'daily' ? today().run : 0, !!result.clear)
 }
-function showFilm(auto) {
-  silence()
-  music(false)
-  opening(state, auto, () => {
-    state.introSeen = 'airtime'
-    save()
-    if (bgStarted) music(!state.muted && state.bgm)
-  })
-}
 let bgStarted = false
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]')
   if (!b || pen != null) return
   const a = b.dataset.act
-  if (a === 'opening') { modal.close(); return showFilm(false) }
   if (a === 'mute') {
     state.muted = !state.muted
     if (state.muted) silence()
@@ -750,7 +740,7 @@ modal.addEventListener('click', (e) => {
 })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) silence()
-  else if (view === 'home' && data) home()
+  else if (view === 'home' && data && shownDate !== date()) home()
 })
 async function boot() {
   data = await fetch('kanji.json').then((r) => r.json())
@@ -769,7 +759,6 @@ async function boot() {
       's"></i>',
   ).join('')
   home()
-  if (state.introSeen !== 'airtime' && !matchMedia('(prefers-reduced-motion: reduce)').matches) showFilm(true)
   if ('serviceWorker' in navigator)
     navigator.serviceWorker.register('./sw.js').catch(() => toast('オフライン用の保存に失敗しました'))
 }
