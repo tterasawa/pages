@@ -1,0 +1,7 @@
+#release-info{pointer-events:auto;position:absolute;z-index:7;top:calc(env(safe-area-inset-top,0px) + 16px);right:calc(env(safe-area-inset-right,0px) + 22px);text-align:right;line-height:1.65;color:#dfd3b8;font-size:12px;text-shadow:0 1px 3px #000;display:grid;justify-items:end;gap:3px}
+#shell:not([data-scene=title]) #release-info{display:none}
+#release-info .release-id{font:600 12px ui-monospace,monospace;color:#e2c28e}
+#release-check{margin-left:10px;min-height:36px;border:1px solid #aa855a88;background:#151410c9;color:#f0dbad;border-radius:3px;padding:4px 10px;font-size:12px}
+#release-check:disabled{opacity:.65}
+.release-credit,.release-credit a{font-size:12px;color:#ddd0b3;text-underline-offset:3px}
+@media(max-height:470px){#release-info{top:calc(env(safe-area-inset-top,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 8px);gap:1px}#release-info .release-credit{display:none}#release-info #release-status{display:block}#release-check{min-height:30px;margin-left:0}}
