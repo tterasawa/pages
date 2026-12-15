@@ -1666,3 +1666,115 @@ ruby {
     grid-column: 2;
   }
 }
+
+/* The ordinary Settings title remains visually unchanged. */
+button.parent-entry {
+  justify-content: start;
+  padding: 0 16px;
+  margin: 0 -16px;
+  min-height: 44px;
+  cursor: default;
+  transform: none;
+}
+.parent-dialog form { display: grid; gap: 14px; }
+.parent-dialog p { margin: 0; line-height: 1.65; }
+.parent-dialog label { display: grid; gap: 7px; font-size: 15px; }
+.parent-dialog input[type=password] {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 20px;
+  letter-spacing: .3em;
+  border: 1px solid #95aabd;
+  background: #fff;
+  color: var(--ink);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.parent-dialog form button { min-height: 48px; font-size: 16px; }
+.parent-dialog .change-pin { color: #006289; min-height: 36px; font-size: 14px; }
+.parent-dialog fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.parent-dialog legend { font-size: 18px; padding: 0; margin-bottom: 4px; }
+.parent-dialog .parent-choice {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: #fff;
+  border: 1px solid #bfccda;
+  cursor: pointer;
+  padding: 11px;
+  margin-top: 8px;
+}
+.parent-dialog .parent-choice:has(:checked) {
+  background: #e3f6fc;
+  border-color: #00799e;
+  box-shadow: inset 3px 0 #00799e;
+}
+.parent-choice input { margin: 0; width: 18px; height: 18px; flex: none; accent-color: #006289; }
+.parent-choice span span { display: block; font-size: 12px; color: #465d75; margin-top: 4px; }
+.parent-choice em { margin-left: 8px; background: #006289; padding: 2px 6px; color: white; font-size: 11px; font-style: normal; }
+.parent-dialog .parent-note { font-size: 13px; }
+.parent-dialog [role=alert] { color: #a12227; }
+.parent-dialog [role=alert]:empty { display:none; }
+.parent-dialog input:focus-visible { outline: 3px solid #0078ad; outline-offset: 2px; }
+@media (max-width: 450px), (max-height: 520px) {
+ .parent-dialog section { padding: 14px; }
+ .parent-dialog form { gap: 12px; }
+ .parent-dialog .parent-choice { padding: 10px; gap: 10px; }
+}
+/* Keep every profile and the save action visible on a short landscape screen. */
+@media (min-width: 520px) and (max-height: 500px) {
+  .parent-dialog:has(fieldset) { width: min(96vw, 680px); }
+  .parent-dialog .modalTitle { font-size: 17px; padding: 2px 12px 2px 16px; }
+  .parent-dialog .modalTitle .square { width: 40px; height: 40px; }
+  .parent-dialog section { padding: 8px 14px 10px; }
+  .parent-dialog form { gap: 8px; }
+  .parent-dialog form:has(fieldset) { grid-template-columns: 1.6fr 1fr; }
+  .parent-dialog form > :not(button) { grid-column: 1 / -1; }
+  .parent-dialog fieldset { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .parent-dialog legend { font-size: 16px; margin-bottom: 6px; }
+  .parent-dialog .parent-choice {
+    padding: 7px 6px 7px 9px;
+    gap: 6px;
+    margin-top: 0;
+    font-size: 14px;
+  }
+  .parent-choice input { width: 15px; height: 15px; }
+  .parent-choice em { display: none; }
+  .parent-choice span span { font-size: 11px; line-height: 1.4; margin-top: 3px; }
+  .parent-dialog .parent-note { font-size: 12px; line-height: 1.5; }
+  .parent-dialog form button { min-height: 42px; }
+}
+
+/* Settings: label the app that is already running, not an available download. */
+.app-update {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  background: #e7eff7;
+  border: 1px solid #c3d2e1;
+  color: #263e53;
+  padding: 10px 12px;
+  margin: 0 0 12px;
+}
+.app-update-meta span { display: block; font-size: 12px; }
+.app-update-meta strong { font-size: 15px; }
+.app-update-meta code { color: #425b70; font-size: 12px; }
+.app-update-action {
+  background: #fff;
+  border: 1px solid #9cb6cd;
+  color: #006289;
+  font-size: 13px;
+  min-height: 36px;
+  padding: 5px 10px;
+}
+.app-update-action[hidden], .app-update p:empty { display: none; }
+.app-update p { font-size: 12px; line-height: 1.55; margin: 0; flex: 1 0 100%; }
