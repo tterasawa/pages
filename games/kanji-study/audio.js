@@ -106,6 +106,8 @@ export async function music(on = enabled) {
 document.addEventListener('visibilitychange', () => music())
 let speaker,
   speechStart,
+  praising = false,
+  pendingReading,
   turn = 0
 const banks = new Map()
 
@@ -128,6 +130,8 @@ export function voiceLevel() {
 
 export function silence() {
   ++turn
+  praising = false
+  pendingReading = undefined
   speaker?.stop()
   speaker = undefined
   duck(false)
@@ -135,9 +139,24 @@ export function silence() {
 }
 
 // Unlock audio on the tap, before awaiting the bank. A later tap wins over a slow load.
-export async function speak(text, onError, guide) {
+export async function speak(text, onError, guide, { praise = false, afterPraise = false } = {}) {
+  // Include loading and decoding in the protected interval, even for an immediate Next tap.
+  if (afterPraise && praising) {
+    pendingReading = () => speak(text, onError, guide)
+    return
+  }
   silence()
+  praising = praise
   const ticket = turn
+  function finish() {
+    if (ticket !== turn) return
+    speaker = undefined
+    duck(false)
+    praising = false
+    const next = pendingReading
+    pendingReading = undefined
+    next?.()
+  }
   const bank = guide ? 'guide' : 'words' + (text.codePointAt(0) % 8)
   try {
     start()
@@ -158,12 +177,7 @@ export async function speak(text, onError, guide) {
     const source = ctx.createBufferSource()
     source.buffer = buffer
     source.connect(ctx.destination)
-    source.onended = () => {
-      if (speaker === source) {
-        speaker = undefined
-        duck(false)
-      }
-    }
+    source.onended = finish
     speechStart = ctx.currentTime
     source.start(speechStart)
     speaker = source
@@ -175,7 +189,10 @@ export async function speak(text, onError, guide) {
     if (ticket !== turn) return
   }
   // Keep the prompt accessible if the browser cannot decode or load its clip.
-  if (!window.speechSynthesis) return onError()
+  if (!window.speechSynthesis) {
+    onError()
+    return finish()
+  }
   speechSynthesis.cancel()
   const u = new SpeechSynthesisUtterance(text)
   u.lang = 'ja-JP'
@@ -183,12 +200,16 @@ export async function speak(text, onError, guide) {
   u.onstart = () => {
     if (ticket === turn) duck(true)
   }
-  u.onend = () => {
-    if (ticket === turn) duck(false)
-  }
+  u.onend = finish
   u.onerror = (e) => {
-    if (ticket === turn) duck(false)
+    if (ticket !== turn) return
     if (!['canceled', 'interrupted'].includes(e.error)) onError()
+    finish()
   }
-  speechSynthesis.speak(u)
+  try {
+    speechSynthesis.speak(u)
+  } catch {
+    onError()
+    finish()
+  }
 }

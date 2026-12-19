@@ -47,16 +47,68 @@ export function medal(c, x, y, r, yaw, pitch, wings) {
     c.stroke()
   }
 }
+// Mirrored, faceted feathers unfurl behind the crest. Draw in medal-radius units.
+function flare(c, r, p, tier) {
+  const spread = ease((p - 0.1) * 4)
+  if (!spread) return
+  for (const side of [-1, 1]) {
+    c.save()
+    c.scale(side * r * spread, r)
+    for (let i = 0; i < tier; i++) {
+      const length = 2.65 - i * 0.32
+      c.save()
+      c.rotate(-0.35 + i * 0.27 + (1 - spread) * 0.55)
+      c.fillStyle = i % 2 ? '#008cbf' : '#ee8410'
+      c.beginPath()
+      c.moveTo(0.4, 0)
+      c.lineTo(length, -0.22)
+      c.lineTo(length - 0.48, 0.11)
+      c.lineTo(0.6, 0.21)
+      c.fill()
+      c.fillStyle = i % 2 ? '#6effff' : '#ffdf46'
+      c.beginPath()
+      c.moveTo(0.4, 0)
+      c.lineTo(length, -0.22)
+      c.lineTo(1, 0.11)
+      c.fill()
+      c.restore()
+    }
+    c.restore()
+  }
+}
+
+function fireworks(c, x, y, size, p, clear) {
+  for (const side of [-1, 1]) {
+    const age = clamp((p - (side < 0 ? 0.21 : 0.32)) * 1.55)
+    if (!age || age === 1) continue
+    c.save()
+    c.translate(x + side * size * 0.36, y + size * (side < 0 ? 0.23 : 0.35))
+    c.globalAlpha = sin(Math.PI * age)
+    for (let i = 0; i < (clear ? 48 : 24); i++) {
+      const a = i * 2.4,
+        d = size * ease(age) * (0.09 + (i % 7) * 0.025)
+      c.save()
+      c.translate(d * cos(a), d * sin(a) + size * age ** 2 * 0.24)
+      c.rotate(a + age * 5)
+      c.fillStyle = ['#ff4279', '#ffad00', '#00cde8', '#7958ff'][i % 4]
+      c.fillRect(-size * 0.005, -size * 0.012, size * 0.01, size * 0.024)
+      c.restore()
+    }
+    c.restore()
+  }
+}
+
 export function award(target, run, clear) {
   const canvas = document.createElement('canvas')
   canvas.className = 'salute'
   canvas.ariaHidden = 'true'
   document.getElementById('screen').append(canvas)
   const c = canvas.getContext('2d'),
-    big = run > 0 && run % 5 === 0
+    tier = clear ? 5 : run >= 19 ? 4 : Math.floor(run / 5)
+  canvas.dataset.tier = tier
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   const start = performance.now(),
-    duration = clear ? 2.45 : big ? 1.55 : 1.16
+    duration = clear ? 2.45 : 1.16 + tier * 0.18
   function frame(now) {
     if (!canvas.isConnected) return
     const { width: w, height: h, left, top } = target.getBoundingClientRect()
@@ -74,22 +126,29 @@ export function award(target, run, clear) {
       p = t / duration
     const x = left + w / 2,
       y = top + h / 2,
-      R = clear ? Math.min(size * 0.133, w * 0.96) : w * (big ? 0.142 : 0.112)
+      R = clear ? Math.min(size * 0.133, w * 0.96) : w * (0.112 + tier * 0.011)
     const k = ease(p * 2.5),
       settle = ease((p - 0.53) / 0.47)
     const cx = clear ? x : x + w * 0.414 * settle
     const cy = clear
       ? y - Math.min(R * 0.84, Math.max(0, y - R * 1.28)) * (1 - settle)
-      : top + h * (0.25 - 0.14 * k - 0.035 * settle)
-    const r =
-      R * (0.24 + 0.95 * k + 0.25 * sin(Math.PI * clamp(p * 3)) - (clear ? 0.52 : 0.56) * settle)
+      : top + h * (0.075 + (0.175 - 0.065 * k + tier * 0.017) * (1 - settle))
+    const peak = R * (0.24 + 0.95 * k + 0.25 * sin(Math.PI * clamp(p * 3)))
+    const r = peak * (1 - settle) + (clear ? R * 0.67 : w * 0.068) * settle
+    if (tier >= 4 && p < 1) fireworks(c, x, clear ? 0 : top, clear ? size : w, p, clear)
     c.save()
     c.translate(cx, cy)
-    glow(c, 0, 0, r * 2.3, '#00ceff88')
+    glow(
+      c,
+      0,
+      0,
+      r * 2.3,
+      ['#00ceff88', '#00efc499', '#488cffaa', '#9944ffbb', '#ff3274bb', '#ff8200cc'][tier],
+    )
     glow(c, 0, 0, r * 1.6, '#ffb914ca')
     if (!still && p < 1) {
       c.globalAlpha = 1 - settle
-      for (let i = 0; i < (big ? 94 : 60); i++) {
+      for (let i = 0; i < 60 + run * 4; i++) {
         const a = i * 2.39996,
           life = clamp((p - (i % 7) * 0.019) * 1.42)
         const z = 1 / (1 - (life * (i % 11)) / 14),
@@ -106,22 +165,37 @@ export function award(target, run, clear) {
         c.fill()
         c.restore()
       }
-      for (let j = 0; j < 3; j++) {
+      if (tier >= 3) flare(c, r, p, tier)
+      for (let j = 0; j < (tier >= 2 ? 5 : 3); j++) {
         const radius = r * (1.18 + j * 0.27)
         c.save()
-        c.rotate(j * 1.1 + t * 1.8)
-        c.scale(1, 0.66 + 0.29 * sin(t * 6 + j))
+        // Spin the marks inside a shallow orbit, clear of the header and result text.
+        if (j >= 3) {
+          c.rotate((j === 3 ? 1 : -1) * (0.21 + 0.1 * sin(t * 4)))
+          c.scale(1, 0.46 + 0.09 * sin(t * 5))
+          c.rotate(j * 1.1 - t * 2.4)
+        } else {
+          c.rotate(j * 1.1 + t * 1.8)
+          c.scale(1, 0.66 + 0.29 * sin(t * 6 + j))
+        }
         c.lineWidth = r * 0.043
-        c.strokeStyle = ['#fff', '#ffb400', '#08c9f5'][j]
+        c.strokeStyle = ['#fff', '#ffb400', '#08c9f5', '#ff9500', '#00bdff'][j]
         c.setLineDash([radius * 0.9, radius * 0.16, radius * 0.06, radius * 0.15])
         c.beginPath()
         c.arc(0, 0, radius, 0, tau)
         c.stroke()
+        if (j >= 3) {
+          c.fillStyle = c.strokeStyle
+          for (let n = 0; n < 8; n++) {
+            c.rotate(tau / 8)
+            c.fillRect(radius - r * 0.06, 0, r * 0.12, r * 0.12)
+          }
+        }
         c.restore()
       }
       c.globalAlpha = 1
     }
-    medal(c, 0, 0, r, tau * (1 - k), -0.15 * (1 - settle), big)
+    medal(c, 0, 0, r, tau * (1 - k), -0.15 * (1 - settle), tier >= 1)
     if (p < 0.68 && p > 0.22) {
       c.globalAlpha = sin(((p - 0.22) / 0.46) * Math.PI)
       glow(c, r * 0.29, -r * 0.45, r * 0.62, '#ffffff')
